@@ -2,6 +2,8 @@
 // can load this file. `io` needs `hc`.
 export const SET_ASIDE = "ctrl+s";
 export const STASH_HELD = /›[ \t]*stashed[ \t]*$/m;
+// The native installer runs Claude Code as a binary named after its version (2.1.332), so check argv[0] too.
+export const isClaude = (fg) => Boolean(fg?.name?.startsWith("claude") || String(fg?.argv?.[0] ?? "").split("/").pop().startsWith("claude"));
 
 // True when a half-typed line may have gone aside. Claude Code puts it back after the next submit. Ctrl+S does nothing on an
 // empty prompt, but it brings a held stash back, and a line typed over one replaces it, so it isn't pressed while one is held.
@@ -9,7 +11,7 @@ export const STASH_HELD = /›[ \t]*stashed[ \t]*$/m;
 async function setDraftAside(io, terminal) {
   try {
     const { foreground } = JSON.parse((await io.hc(["get", "--json", terminal])).stdout);
-    if (!foreground?.name?.startsWith("claude") || STASH_HELD.test((await io.hc(["read", terminal])).stdout)) return false;
+    if (!isClaude(foreground) || STASH_HELD.test((await io.hc(["read", terminal])).stdout)) return false;
     await io.hc(["keys", terminal, SET_ASIDE]);
     return true;
   } catch { return false; }
